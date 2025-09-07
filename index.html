@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Random Quote Generator</title>
+  <style>
+    :root{
+      --bg: #1ad90d;
+      --card: #573f9e;
+      --accent: #da1287;
+      --muted: #37cc05;
+      --text: #e6eef8;
+      --glass: rgba(204, 13, 147, 0.03);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background: linear-gradient(180deg,#071124 0%, #08112a 60%);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      color:var(--text);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding:24px;
+    }
+    .wrap{
+      width:min(760px,96%);
+      background:var(--card);
+      border-radius:18px;
+      box-shadow: 0 10px 30px rgba(2,6,23,0.6);
+      padding:28px;
+      display:grid;
+      grid-template-columns: 1fr auto;
+      gap:18px;
+      align-items:center;
+    }
+
+    .quote-box{
+      padding:14px 18px;
+      background:linear-gradient(180deg,var(--glass), rgba(255,255,255,0.01));
+      border-radius:12px;
+      min-height:120px;
+      display:flex;
+      flex-direction:column;
+      justify-content:center;
+      transition: transform .25s ease, opacity .25s ease;
+    }
+
+    .quote-text{
+      font-size:1.25rem;
+      line-height:1.45;
+      margin:0 0 12px 0;
+      color:var(--text);
+    }
+    .quote-author{
+      margin:0;
+      font-size:0.95rem;
+      color:var(--muted);
+      text-align:right;
+    }
+
+    .controls{
+      display:flex;
+      gap:8px;
+      align-items:center;
+      justify-content:flex-end;
+    }
+
+    button{
+      background:transparent;
+      border:1px solid rgba(255,255,255,0.08);
+      padding:10px 14px;
+      border-radius:10px;
+      color:var(--text);
+      cursor:pointer;
+      font-weight:600;
+      display:inline-flex;
+      gap:8px;
+      align-items:center;
+      transition: transform .12s ease, background .12s ease, border-color .12s ease;
+    }
+    button:active{transform:translateY(1px)}
+    .primary{
+      background:linear-gradient(90deg,var(--accent), #4dd0e1);
+      border:none;
+      color:#04202a;
+      box-shadow: 0 6px 18px rgba(124,92,255,0.18);
+    }
+
+    .icon{
+      width:18px;height:18px;display:inline-block;
+    }
+
+    .small{
+      padding:8px 10px;font-size:0.9rem;border-radius:8px;
+    }
+
+    .left-col{
+      display:flex;
+      gap:12px;
+      align-items:center;
+    }
+
+    .logo{
+      width:48px;height:48px;border-radius:10px;background:linear-gradient(180deg,#ffffff10,#00000010);
+      display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--text);
+      font-size:1.1rem;margin-right:4px;
+    }
+
+    .meta{
+      display:flex;flex-direction:column;gap:4px;
+    }
+
+    .muted-small{color:var(--muted);font-size:0.85rem}
+
+    
+    .fade-out{opacity:0; transform: translateY(6px) scale(.995)}
+    .fade-in{opacity:1; transform: translateY(0) scale(1)}
+
+    @media (max-width:640px){
+      .wrap{grid-template-columns:1fr; padding:18px}
+      .controls{justify-content:space-between}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap" role="main" aria-label="Random Quote Generator">
+    <div class="left-col" style="grid-column:1/2">
+      <div class="logo" aria-hidden="true">Q</div>
+      <div class="meta">
+        <div style="font-weight:700;font-size:1rem">Random Quote Generator</div>
+        <div class="muted-small">Click the button to get a new quote</div>
+      </div>
+    </div>
+
+    <div class="controls" style="grid-column:2/3">
+      <button id="copyBtn" class="small" title="Copy quote">Copy</button>
+      <button id="tweetBtn" class="small" title="Share on Twitter">Tweet</button>
+      <button id="newQuoteBtn" class="primary" title="New quote">New Quote</button>
+    </div>
+
+    <div class="quote-box fade-in" id="quoteBox" style="grid-column:1/3;margin-top:6px">
+      <p id="quoteText" class="quote-text">Loading a good quote…</p>
+      <p id="quoteAuthor" class="quote-author">—</p>
+    </div>
+  </div>
+
+  <script>
+
+    const USE_API = true; 
+    const API_ENDPOINT = 'https://api.quotable.io/random'; 
+    
+    const localQuotes = [
+      { text: "The best way to predict the future is to invent it.", author: "Alan Kay" },
+      { text: "Simplicity is the ultimate sophistication.", author: "Leonardo da Vinci" },
+      { text: "You miss 100% of the shots you don't take.", author: "Wayne Gretzky" },
+      { text: "Strive not to be a success, but rather to be of value.", author: "Albert Einstein" },
+      { text: "The only limit to our realization of tomorrow is our doubts of today.", author: "Franklin D. Roosevelt" },
+      { text: "If you can dream it, you can do it.", author: "Walt Disney" },
+      { text: "Do one thing every day that scares you.", author: "Eleanor Roosevelt" },
+      { text: "In the middle of difficulty lies opportunity.", author: "Albert Einstein" }
+    ];
+
+    
+    const quoteBox = document.getElementById('quoteBox');
+    const quoteText = document.getElementById('quoteText');
+    const quoteAuthor = document.getElementById('quoteAuthor');
+    const newQuoteBtn = document.getElementById('newQuoteBtn');
+    const tweetBtn = document.getElementById('tweetBtn');
+    const copyBtn = document.getElementById('copyBtn');
+
+    
+    newQuoteBtn.addEventListener('keyup', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') newQuote();
+    });
+
+    async function fetchQuoteFromAPI(){
+      try {
+        const resp = await fetch(API_ENDPOINT, {cache: 'no-store'});
+        if (!resp.ok) throw new Error('API error');
+        const data = await resp.json();
+        
+        const text = data.content ?? data.quote ?? data.text;
+        const author = data.author ?? data.person ?? 'Unknown';
+        if (!text) throw new Error('Bad data');
+        return { text, author };
+      } catch (e) {
+        
+        return null;
+      }
+    }
+
+
+    function randomLocalQuote(){
+      const i = Math.floor(Math.random() * localQuotes.length);
+      return localQuotes[i];
+    }
+
+    
+    async function newQuote(){
+      
+      quoteBox.classList.remove('fade-in');
+      quoteBox.classList.add('fade-out');
+
+      
+      await new Promise(r => setTimeout(r, 220));
+
+      let q = null;
+      if (USE_API) {
+        q = await fetchQuoteFromAPI();
+      }
+      if (!q) q = randomLocalQuote();
+
+      quoteText.textContent = q.text;
+      quoteAuthor.textContent = q.author ? `— ${q.author}` : '— Unknown';
+
+      
+      setSubtleBackground(q.text);
+
+      
+      quoteBox.classList.remove('fade-out');
+      quoteBox.classList.add('fade-in');
+    }
+
+    
+    function setSubtleBackground(str){
+      let hash = 0;
+      for (let i=0;i<str.length;i++){ hash = ((hash<<5) - hash) + str.charCodeAt(i); hash |= 0; }
+      const r = 80 + Math.abs(hash) % 120;
+      const g = 60 + Math.abs(hash>>8) % 120;
+      const b = 100 + Math.abs(hash>>16) % 120;
+      document.body.style.background = `linear-gradient(180deg, rgba(${r},${g},${b},0.12), rgba(8,8,20,0.9))`;
+    }
+
+    
+    function tweetCurrentQuote(){
+      const text = quoteText.textContent.trim();
+      const author = quoteAuthor.textContent.replace(/^—\s*/, '');
+      const tweet = `"${text}" — ${author}`;
+      const url = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(tweet);
+      window.open(url, '_blank');
+    }
+
+    
+    async function copyCurrentQuote(){
+      const text = quoteText.textContent.trim();
+      const author = quoteAuthor.textContent.replace(/^—\s*/, '');
+      const full = `"${text}" — ${author}`;
+      try {
+        await navigator.clipboard.writeText(full);
+        copyBtn.textContent = 'Copied!';
+        setTimeout(()=> copyBtn.textContent = 'Copy', 1400);
+      } catch (e){
+        copyBtn.textContent = 'Copy (failed)';
+        setTimeout(()=> copyBtn.textContent = 'Copy', 1400);
+      }
+    }
+
+    
+    newQuoteBtn.addEventListener('click', newQuote);
+    tweetBtn.addEventListener('click', tweetCurrentQuote);
+    copyBtn.addEventListener('click', copyCurrentQuote);
+
+    
+    (async function init(){
+      
+      const initial = randomLocalQuote();
+      quoteText.textContent = initial.text;
+      quoteAuthor.textContent = initial.author ? `— ${initial.author}` : '—';
+      
+    })();
+  </script>
+</body>
+</html>
